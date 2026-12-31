@@ -1,0 +1,44 @@
+{
+  "kind": "test_oracle_not_measured_results",
+  "event": {
+    "title": "모아 동아리 워크숍",
+    "feeKrw": 50000,
+    "capacity": 6,
+    "accountRef": "DEMO-01",
+    "businessDate": "2027-01-08",
+    "timeZone": "Asia/Seoul",
+    "mode": "CSV"
+  },
+  "after02": {
+    "rows": {
+      "R01": ["PAID",50000],
+      "R02": ["PARTIAL",30000],
+      "R03": ["OVERPAID",70000],
+      "R04": ["UNPAID",0],
+      "R05": ["UNPAID",0],
+      "R06": ["UNPAID",0]
+    },
+    "exceptions": {
+      "TX-004": {"reason":"AMBIGUOUS","candidates":["R05","R06"]},
+      "TX-005": {"reason":"UNMATCHED","candidates":[]}
+    },
+    "receiptCount": 5,
+    "receivedKrw": 215000,
+    "assignedKrw": 150000,
+    "unassignedKrw": 65000,
+    "expectedKrw": 300000,
+    "outstandingKrw": 170000,
+    "excessKrw": 20000
+  },
+  "after03": {"inserted":0, "skipped":2, "sameFinancialStateAs":"after02"},
+  "after04": {"http":409, "code":"SOURCE_TX_CONFLICT", "inserted":0, "absent":["TX-999"], "sameFinancialStateAs":"after02"},
+  "manualBefore05": {"allocate":"TX-004", "to":"R05", "reason":"가상 입금 증빙 확인", "unassignedKrw":15000},
+  "after05": {"receiptCount":8, "receivedKrw":335000, "assignedKrw":320000, "unassignedKrw":15000, "outstandingKrw":0, "excessKrw":20000, "closeAllowed":false},
+  "afterVerifiedReturns": {
+    "returnUnassigned":{"txId":"TX-005","amountKrw":15000},
+    "returnExcess":{"txId":"TX-003","registrationCode":"R03","amountKrw":20000},
+    "grossReceiptsKrw":335000, "totalReturnedKrw":35000,
+    "netKrw":300000, "unassignedKrw":0, "outstandingKrw":0, "excessKrw":0, "paidCount":6
+  },
+  "afterClose":{"expenseKrw":240000,"surplusKrw":60000,"returnPerParticipantKrw":10000,"netAfterDistributionKrw":0}
+}

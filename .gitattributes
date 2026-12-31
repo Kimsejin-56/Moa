@@ -1,0 +1,6 @@
+* text=auto
+/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+# 픽스처는 BOM과 CRLF까지 테스트 입력이므로 Git이 바꾸지 않게 한다.
+/fixtures/*.csv -text

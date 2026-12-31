@@ -1,0 +1,4 @@
+﻿external_tx_id,booked_at,amount_krw,payer_label,registration_code
+TX-006,2027-01-08T10:25:00+09:00,20000,민재,R02
+TX-007,2027-01-08T10:30:00+09:00,50000,유진,R04
+TX-008,2027-01-08T10:35:00+09:00,50000,지우,R06

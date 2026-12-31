@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+.gradle/
+.idea/
+*.iml
+/build/
+/out/
+*.class
+*.log
+local-data/
+private-imports/
+.DS_Store
+
+# 로컬 작업 문서
+/docs/*
+/templates/
+/AGENTS.md
+/CLAUDE.md
+/MOA_AGENT_BRIEF.md
+/START_HERE.html
