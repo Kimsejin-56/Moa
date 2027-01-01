@@ -25,7 +25,7 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** 행사를 만든 총무의 사용자 ID. 이 사람만 조회하고 수정할 수 있다. */
+    /** 행사를 만든 총무의 사용자 ID (본인만 조회·수정 가능) */
     @Column(nullable = false, updatable = false)
     private Long ownerId;
 
@@ -44,11 +44,11 @@ public class Event {
     @Column(nullable = false)
     private Instant opensAt;
 
-    /** 모집 종료 시각. 이 시각부터는 신청할 수 없다. */
+    /** 모집 종료 시각 (이 시각부터 신청 불가) */
     @Column(nullable = false)
     private Instant closesAt;
 
-    /** 행사가 열리는 시각. 모집 시작이 아니다. */
+    /** 행사 시작 시각 (모집 시작과 다름) */
     @Column(nullable = false)
     private Instant startsAt;
 
