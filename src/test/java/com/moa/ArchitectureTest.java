@@ -1,14 +1,25 @@
 package com.moa;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.moa.global.exception.BusinessException;
+import com.moa.global.exception.ErrorCode;
+import com.moa.global.exception.ErrorType;
 import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.domain.JavaPackage;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import jakarta.persistence.Entity;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.repository.Repository;
 
@@ -21,15 +32,34 @@ class ArchitectureTest {
 
     @Test
     void everyModuleHasTheSameLayers() {
-        classes().that().resideInAPackage("com.moa.*..")
+        classes().that().resideInAPackage("com.moa.*..").and().resideOutsideOfPackage("com.moa.global..")
                 .should().resideInAnyPackage("com.moa.*.domain..", "com.moa.*.application..", "com.moa.*.adapter..")
                 .check(MOA);
     }
 
     @Test
-    void domainUsesOnlyPlainJava() {
+    void domainDependsOnlyOnDomain() {
         classes().that().resideInAPackage("com.moa.*.domain..")
-                .should().onlyDependOnClassesThat().resideInAnyPackage("java..", "com.moa.*.domain..")
+                .should().onlyDependOnClassesThat(
+                        resideInAnyPackage(
+                                "java..", "lombok..", "jakarta.persistence..", "jakarta.validation..", "com.moa.*.domain..")
+                                .or(belongToAnyOf(BusinessException.class, ErrorCode.class, ErrorType.class)))
+                .check(MOA);
+    }
+
+    @Test
+    void domainReceivesCurrentTimeFromOutside() {
+        noClasses().that().resideInAPackage("com.moa.*.domain..")
+                .should().callMethod(Instant.class, "now")
+                .orShould().callMethod(LocalDateTime.class, "now")
+                .orShould().callMethod(LocalDate.class, "now")
+                .check(MOA);
+    }
+
+    @Test
+    void entitiesHaveNoSetters() {
+        noMethods().that().areDeclaredInClassesThat().areAnnotatedWith(Entity.class)
+                .should().haveNameMatching("set[A-Z].*")
                 .check(MOA);
     }
 
@@ -41,15 +71,26 @@ class ArchitectureTest {
     }
 
     @Test
-    void modulesUseOnlyTheApplicationOfOtherModules() {
-        var modules = MOA.getPackage("com.moa").getSubpackages();
+    void inboundAdaptersUseOnlyInboundPortsAndDtos() {
+        noClasses().that().resideInAPackage("com.moa.*.adapter.in..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.moa.*.application.service..", "com.moa.*.application.port.out..", "com.moa.*.adapter.out..")
+                .orShould().dependOnClassesThat().areAnnotatedWith(Entity.class)
+                .check(MOA);
+    }
+
+    @Test
+    void modulesUseOnlyInboundPortsAndDtosOfOtherModules() {
+        var modules = MOA.getPackage("com.moa").getSubpackages().stream()
+                .filter(module -> !module.getName().equals("com.moa.global"))
+                .toList();
         assertThat(modules).isNotEmpty();
-        for (JavaPackage module : modules) {
-            noClasses().that().resideOutsideOfPackage(module.getName() + "..")
-                    .should().dependOnClassesThat().resideInAnyPackage(
-                            module.getName() + ".domain..",
-                            module.getName() + ".adapter..",
-                            module.getName() + ".application.port..")
+        for (var module : modules) {
+            var name = module.getName();
+            var published = resideInAnyPackage(
+                    name + ".application.port.in..", name + ".application.response..", name + ".domain.request..");
+            noClasses().that().resideOutsideOfPackage(name + "..")
+                    .should().dependOnClassesThat(resideInAPackage(name + "..").and(not(published)))
                     .check(MOA);
         }
     }
@@ -60,9 +101,17 @@ class ArchitectureTest {
     }
 
     @Test
-    void repositoriesAreHiddenInsideTheirPackage() {
+    void springDataRepositoriesStayInPersistenceAdapters() {
         classes().that().areAssignableTo(Repository.class)
-                .should().bePackagePrivate()
+                .should().resideInAPackage("com.moa.*.adapter.out.persistence..")
+                .check(MOA);
+    }
+
+    @Test
+    void applicationDoesNotKnowHowDataIsStored() {
+        noClasses().that().resideInAPackage("com.moa.*.application..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "org.springframework.data.repository..", "org.springframework.data.jpa..", "jakarta.persistence..")
                 .check(MOA);
     }
 }

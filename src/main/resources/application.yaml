@@ -4,6 +4,9 @@ spring:
     name: moa
   flyway:
     enabled: true
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 50000.5원을 50000원으로 잘라 받지 않고 거절한다.
   jpa:
     open-in-view: false
     hibernate:
