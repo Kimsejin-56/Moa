@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 애플리케이션 검증을 거치지 않은 값도 DB가 막는지 확인한다. */
 @IntegrationTest
 @Transactional
 @DisplayName("events 테이블 제약")

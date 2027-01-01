@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** 총무가 API로 보는 동작만 확인한다. 내부 구조를 바꿔도 동작이 같으면 통과해야 한다. */
+/** 내부 구조를 바꿔도 동작이 같으면 통과해야 하므로 API로 준비하고 API로 확인한다. */
 @IntegrationTest
 @DisplayName("행사 API")
 class EventApiTest {
@@ -341,7 +341,7 @@ class EventApiTest {
         return result.andReturn().getResponse().getContentAsString();
     }
 
-    /** 올바른 생성 요청에서 일부 항목만 바꾼다. 값은 JSON 표기 그대로 적는다. */
+    /** 값은 JSON 표기 그대로 적는다. 문자열은 따옴표까지 포함한다. */
     private static String createBody(String... changes) {
         return json(changes,
                 "title", quoted("모아 동아리 워크숍"),

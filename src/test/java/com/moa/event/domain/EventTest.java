@@ -13,7 +13,6 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 모집 기간 규칙처럼 경계가 중요한 업무 규칙만 확인한다. 나머지 동작은 EventApiTest가 확인한다. */
 @DisplayName("행사 일정 규칙")
 class EventTest {
 

@@ -1,6 +1,6 @@
 package com.moa.global.exception;
 
-/** 모듈별 오류 코드 enum이 구현한다. enum 상수 이름이 응답의 code가 된다. */
+/** enum 상수 이름이 응답의 code로 나가므로, 이름을 바꾸면 API도 바뀐다. */
 public interface ErrorCode {
 
     String name();
