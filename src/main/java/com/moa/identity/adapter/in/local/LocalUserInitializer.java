@@ -1,6 +1,8 @@
 package com.moa.identity.adapter.in.local;
 
-import com.moa.identity.application.UserAccountService;
+import com.moa.identity.application.port.in.FindUser;
+import com.moa.identity.application.port.in.RegisterUser;
+import com.moa.identity.domain.request.UserRegisterRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -12,18 +14,29 @@ import org.springframework.stereotype.Component;
 @Profile("local")
 class LocalUserInitializer implements ApplicationRunner {
 
-    private final UserAccountService userAccounts;
+    private final FindUser findUser;
+    private final RegisterUser registerUser;
     private final String password;
 
-    LocalUserInitializer(UserAccountService userAccounts, @Value("${moa.local-user-password}") String password) {
-        this.userAccounts = userAccounts;
+    LocalUserInitializer(
+            FindUser findUser,
+            RegisterUser registerUser,
+            @Value("${moa.local-user-password}") String password) {
+        this.findUser = findUser;
+        this.registerUser = registerUser;
         this.password = password;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        userAccounts.registerIfAbsent("organizer1", password, "총무 하나");
-        userAccounts.registerIfAbsent("organizer2", password, "총무 둘");
-        userAccounts.registerIfAbsent("participant1", password, "참가자 하나");
+        registerIfAbsent("organizer1", "총무 하나");
+        registerIfAbsent("organizer2", "총무 둘");
+        registerIfAbsent("participant1", "참가자 하나");
+    }
+
+    private void registerIfAbsent(String loginId, String displayName) {
+        if (findUser.findLoginAccount(loginId).isEmpty()) {
+            registerUser.register(new UserRegisterRequest(loginId, password, displayName));
+        }
     }
 }

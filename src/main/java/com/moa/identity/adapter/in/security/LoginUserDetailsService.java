@@ -1,6 +1,6 @@
 package com.moa.identity.adapter.in.security;
 
-import com.moa.identity.application.UserAccountService;
+import com.moa.identity.application.port.in.FindUser;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
@@ -9,16 +9,16 @@ import org.springframework.stereotype.Component;
 @Component
 class LoginUserDetailsService implements UserDetailsService {
 
-    private final UserAccountService userAccounts;
+    private final FindUser findUser;
 
-    LoginUserDetailsService(UserAccountService userAccounts) {
-        this.userAccounts = userAccounts;
+    LoginUserDetailsService(FindUser findUser) {
+        this.findUser = findUser;
     }
 
     @Override
     public LoginUser loadUserByUsername(String loginId) {
-        return userAccounts.findByLoginId(loginId)
-                .map(account -> new LoginUser(account.id(), account.loginId(), account.passwordHash()))
+        return findUser.findLoginAccount(loginId)
+                .map(account -> new LoginUser(account.userId(), account.loginId(), account.passwordHash()))
                 .orElseThrow(() -> new UsernameNotFoundException("등록되지 않은 사용자"));
     }
 }

@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.repository.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 모든 업무 모듈이 같은 헥사고날 구조를 지키는지 검사한다. */
 class ArchitectureTest {
@@ -112,6 +113,16 @@ class ArchitectureTest {
         noClasses().that().resideInAPackage("com.moa.*.application..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "org.springframework.data.repository..", "org.springframework.data.jpa..", "jakarta.persistence..")
+                .check(MOA);
+    }
+
+    @Test
+    void transactionsStartOnlyInServices() {
+        noClasses().that().resideOutsideOfPackage("com.moa.*.application.service..")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(MOA);
+        noMethods().that().areDeclaredInClassesThat().resideOutsideOfPackage("com.moa.*.application.service..")
+                .should().beAnnotatedWith(Transactional.class)
                 .check(MOA);
     }
 }

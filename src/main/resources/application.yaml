@@ -1,7 +1,12 @@
-# 모든 환경에 공통인 설정. DB 접속 정보는 프로필이나 테스트 컨테이너가 제공한다.
+# 모든 환경에 공통인 설정. DB와 Redis 접속 정보는 프로필이나 테스트 컨테이너가 제공한다.
 spring:
   application:
     name: moa
+  data:
+    redis:
+      # 기본 대기 시간은 60초다. Redis가 멈추면 요청 스레드가 모두 묶이므로 짧게 끊는다.
+      connect-timeout: 1s
+      timeout: 1s
   flyway:
     enabled: true
   jackson:
@@ -13,6 +18,8 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+  session:
+    timeout: 30m
   servlet:
     multipart:
       max-file-size: 2MB

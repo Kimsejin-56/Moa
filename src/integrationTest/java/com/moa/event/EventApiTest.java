@@ -3,7 +3,6 @@ package com.moa.event;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.moa.IntegrationTest;
+import jakarta.servlet.http.Cookie;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -46,11 +47,15 @@ class EventApiTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    private final Map<String, Cookie> sessions = new HashMap<>();
+
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         clean();
         register(OWNER);
         register(OTHER);
+        sessions.put(OWNER, login(OWNER));
+        sessions.put(OTHER, login(OTHER));
     }
 
     @AfterEach
@@ -307,7 +312,7 @@ class EventApiTest {
                 get("/api/v1/events"),
                 get("/api/v1/events/{id}", eventId),
                 patch("/api/v1/events/{id}", eventId).contentType(MediaType.APPLICATION_JSON).content(updateBody())}) {
-            mvc.perform(request).andExpect(status().isUnauthorized());
+            mvc.perform(withCsrf(request)).andExpect(status().isUnauthorized());
         }
     }
 
@@ -325,7 +330,18 @@ class EventApiTest {
     }
 
     private ResultActions send(String loginId, MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.with(httpBasic(loginId, PASSWORD)));
+        return mvc.perform(withCsrf(request).cookie(sessions.get(loginId)));
+    }
+
+    private Cookie login(String loginId) throws Exception {
+        return mvc.perform(withCsrf(post("/api/v1/login").param("loginId", loginId).param("password", PASSWORD)))
+                .andExpect(status().isNoContent())
+                .andReturn().getResponse().getCookie("SESSION");
+    }
+
+    /** spring-security-test의 csrf()는 공유하는 서버의 토큰 저장소를 바꿔 다른 테스트를 깨뜨리므로 쓰지 않는다. */
+    private static MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request) {
+        return request.cookie(new Cookie("XSRF-TOKEN", "test-token")).header("X-XSRF-TOKEN", "test-token");
     }
 
     private long createEvent(String loginId, String title) throws Exception {

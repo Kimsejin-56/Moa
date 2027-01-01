@@ -9,5 +9,9 @@ spring:
     url: "jdbc:mysql://127.0.0.1:${MYSQL_PORT:13306}/${MYSQL_DATABASE}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
     username: "${MYSQL_USER}"
     password: "${MYSQL_PASSWORD}"
+  data:
+    redis:
+      host: 127.0.0.1
+      port: ${REDIS_PORT:16379}
 moa:
   local-user-password: "${MOA_LOCAL_USER_PASSWORD}"
