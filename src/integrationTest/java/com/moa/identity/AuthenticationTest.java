@@ -46,19 +46,19 @@ class AuthenticationTest {
 
     @Test
     void anonymousApiRequestIsUnauthorized() throws Exception {
-        assertThat(get("/api/v1/events", null, null).statusCode()).isEqualTo(401);
+        assertThat(get("/api/v1/unknown", null, null).statusCode()).isEqualTo(401);
     }
 
     @Test
     void storedUserCanAuthenticate() throws Exception {
-        // 아직 API가 없으므로 404는 인증을 통과했다는 뜻이다.
-        assertThat(get("/api/v1/events", "organizer1", PASSWORD).statusCode()).isEqualTo(404);
+        // 없는 경로의 404는 인증을 통과했다는 뜻이다.
+        assertThat(get("/api/v1/unknown", "organizer1", PASSWORD).statusCode()).isEqualTo(404);
     }
 
     @Test
     void wrongCredentialsAreRejected() throws Exception {
-        assertThat(get("/api/v1/events", "organizer1", "wrong").statusCode()).isEqualTo(401);
-        assertThat(get("/api/v1/events", "ORGANIZER1", PASSWORD).statusCode()).isEqualTo(401);
+        assertThat(get("/api/v1/unknown", "organizer1", "wrong").statusCode()).isEqualTo(401);
+        assertThat(get("/api/v1/unknown", "ORGANIZER1", PASSWORD).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -66,7 +66,7 @@ class AuthenticationTest {
         userAccounts.registerIfAbsent("organizer1", "another-password", "다른 이름");
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class)).isEqualTo(1);
-        assertThat(get("/api/v1/events", "organizer1", PASSWORD).statusCode()).isEqualTo(404);
+        assertThat(get("/api/v1/unknown", "organizer1", PASSWORD).statusCode()).isEqualTo(404);
     }
 
     private HttpResponse<String> get(String path, String loginId, String password) throws Exception {
