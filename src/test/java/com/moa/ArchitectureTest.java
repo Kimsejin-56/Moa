@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.repository.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 모든 업무 모듈이 같은 헥사고날 구조를 지키는지 검사한다. */
 class ArchitectureTest {
 
     private static final JavaClasses MOA = new ClassFileImporter()

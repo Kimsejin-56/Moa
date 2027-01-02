@@ -45,7 +45,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 올바르지 않습니다.");
     }
 
-    /** 로그인 중 DB 장애도 AuthenticationException이므로, 비밀번호가 틀린 것처럼 401로 응답하지 않게 구분한다. */
     @ExceptionHandler
     ProblemDetail handleAuthenticationSystemFailure(AuthenticationServiceException ex) {
         return handleUnexpected(ex);
@@ -58,7 +57,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({RedisConnectionFailureException.class, RedisSystemException.class, QueryTimeoutException.class})
     ProblemDetail handleUnavailable(Exception ex) {
-        // 장애 중에는 모든 요청이 여기로 오므로 스택 트레이스까지 남기지 않는다.
         log.error("저장소가 응답하지 않음: {}", ex.toString());
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.");
     }

@@ -4,7 +4,7 @@ spring:
     name: moa
   data:
     redis:
-      # 기본 대기 시간은 60초다. Redis가 멈추면 요청 스레드가 모두 묶이므로 짧게 끊는다.
+      # 기본값 60초를 그대로 두면 Redis가 멈췄을 때 요청 스레드가 모두 묶인다.
       connect-timeout: 1s
       timeout: 1s
   flyway:

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
-/** 세션은 컨트롤러 밖의 필터에서 읽고 쓰므로, 그때 난 Redis 오류를 GlobalExceptionHandler로 넘긴다. */
+/** 세션 필터보다 바깥에 있어야 Redis 오류를 잡을 수 있다. */
 @Component
 @Order(SessionRepositoryFilter.DEFAULT_ORDER - 1)
 class SessionStoreFailureFilter extends OncePerRequestFilter {

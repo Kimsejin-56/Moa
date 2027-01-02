@@ -9,6 +9,5 @@ public interface UserAccountRepository {
 
     Optional<UserAccount> findByLoginId(String loginId);
 
-    /** 이미 있는 아이디면 LOGIN_ID_DUPLICATED 오류를 낸다. */
     UserAccount save(UserAccount account);
 }

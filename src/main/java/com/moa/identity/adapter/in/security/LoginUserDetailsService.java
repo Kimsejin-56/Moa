@@ -5,7 +5,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 
-/** Spring Security의 로그인 요청을 유스케이스 호출로 바꾼다. */
 @Component
 class LoginUserDetailsService implements UserDetailsService {
 

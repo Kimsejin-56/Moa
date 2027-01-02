@@ -5,7 +5,6 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mysql.MySQLContainer;
 
-/** 같은 DB와 지정한 Redis를 보는 서버를 한 대 더 띄운다. */
 public final class SecondServer implements AutoCloseable {
 
     private final ConfigurableApplicationContext context;

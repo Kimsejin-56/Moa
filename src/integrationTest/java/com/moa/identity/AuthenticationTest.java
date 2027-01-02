@@ -6,11 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.moa.Browser;
 import com.moa.IntegrationTest;
 import com.moa.SecondServer;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -79,7 +75,7 @@ class AuthenticationTest {
         void signedUpUserCanLogin() throws Exception {
             var created = browser.signUp(port, account(LOGIN_ID, PASSWORD, "총무 하나"));
             assertThat(created.statusCode()).isEqualTo(201);
-            assertThat(created.body()).doesNotContainIgnoringCase("password").doesNotContain("{bcrypt}");
+            assertThat(created.body()).doesNotContain(PASSWORD).doesNotContain(passwordHash());
 
             assertThat(browser.login(port, LOGIN_ID, PASSWORD).statusCode()).isEqualTo(204);
 
@@ -242,7 +238,19 @@ class AuthenticationTest {
                             .forEach(value -> stored.append(new String(value, StandardCharsets.ISO_8859_1)));
                 }
             }
-            assertThat(stored).contains(LOGIN_ID).doesNotContain("{bcrypt}").doesNotContain(PASSWORD);
+            assertThat(stored).contains(LOGIN_ID).doesNotContain(passwordHash()).doesNotContain(PASSWORD);
+        }
+
+        @Test
+        @DisplayName("로그인 중 DB 오류가 나면 비밀번호가 틀린 것처럼 알리지 않는다")
+        void databaseFailureIsNotLoginFailure() throws Exception {
+            signUp();
+            jdbc.execute("RENAME TABLE users TO users_unavailable");
+            try {
+                assertError(browser.login(port, LOGIN_ID, PASSWORD), 500, "INTERNAL_ERROR");
+            } finally {
+                jdbc.execute("RENAME TABLE users_unavailable TO users");
+            }
         }
 
         @Test
@@ -295,14 +303,22 @@ class AuthenticationTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"/api/v1/users", "/api/v1/login", "/api/v1/logout"})
-        @DisplayName("CSRF 토큰이 없는 변경 요청은 거절한다")
+        @ValueSource(strings = {"/api/v1/users/me", "/api/v1/unknown", "/actuator/env", "/login", "/logout"})
+        @DisplayName("로그인하지 않으면 공개한 경로 외에는 볼 수 없다")
+        void anonymousRequestIsUnauthorized(String path) throws Exception {
+            assertError(browser.get(port, path), 401, "UNAUTHORIZED");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"/api/v1/users", "/api/v1/login", "/api/v1/logout", "/api/v1/events"})
+        @DisplayName("로그인했더라도 CSRF 토큰이 없는 변경 요청은 거절한다")
         void changeRequiresCsrfToken(String path) throws Exception {
-            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                    .POST(HttpRequest.BodyPublishers.noBody());
-            try (var client = HttpClient.newHttpClient()) {
-                assertError(client.send(request.build(), BodyHandlers.ofString()), 403, "FORBIDDEN");
-            }
+            signUp();
+            login();
+
+            assertError(browser.postWithoutCsrfToken(port, path), 403, "FORBIDDEN");
+
+            assertThat(browser.get(port, "/api/v1/users/me").statusCode()).isEqualTo(200);
         }
     }
 
@@ -319,6 +335,10 @@ class AuthenticationTest {
             other.useSessionId(sessionId);
             return other.get(port, "/api/v1/users/me").statusCode();
         }
+    }
+
+    private String passwordHash() {
+        return jdbc.queryForObject("SELECT password_hash FROM users WHERE login_id = ?", String.class, LOGIN_ID);
     }
 
     private int userCount() {

@@ -5,11 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mysql.MySQLContainer;
 
-/**
- * compose.yaml과 같은 이미지와 서버 옵션을 쓴다. 로컬 .env와 개발 DB 볼륨에는 의존하지 않는다.
- *
- * <p>{@code @TestConfiguration}을 붙이면 {@link SecondServer}가 컴포넌트 스캔으로 찾아 컨테이너를 또 띄운다.
- */
+/** {@code @TestConfiguration}을 붙이면 {@link SecondServer}가 컴포넌트 스캔으로 찾아 컨테이너를 또 띄운다. */
 public class ContainerConfig {
 
     @Bean

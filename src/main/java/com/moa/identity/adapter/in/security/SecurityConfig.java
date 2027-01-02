@@ -19,7 +19,6 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
 
-    /** 필터에서 난 오류도 GlobalExceptionHandler가 응답하게 exceptionResolver로 넘긴다. */
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -45,7 +44,7 @@ class SecurityConfig {
                         .accessDeniedHandler((request, response, ex) ->
                                 resolve(exceptionResolver, request, response, ex)))
                 .csrf(CsrfConfigurer::spa)
-                // 기본값은 거절한 요청을 세션에 보관해, 로그인하지 않은 요청마다 Redis에 세션이 쌓인다.
+                // 로그인하지 않은 요청 때문에 Redis에 세션이 쌓이지 않도록 요청을 저장하지 않는다.
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .build();
     }

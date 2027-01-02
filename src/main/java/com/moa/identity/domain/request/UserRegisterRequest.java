@@ -17,7 +17,6 @@ public record UserRegisterRequest(
 
         @NotBlank @Size(max = 50) String displayName) {
 
-    /** record 기본 구현은 비밀번호까지 출력하므로 로그에 남지 않게 제외한다. */
     @Override
     public String toString() {
         return "UserRegisterRequest[loginId=" + loginId + "]";

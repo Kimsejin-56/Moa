@@ -20,7 +20,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mysql.MySQLContainer;
 
-/** 다른 테스트가 쓰는 Redis를 멈추지 않도록 전용 Redis와 서버를 쓴다. */
 @IntegrationTest
 @DisplayName("세션 저장소 장애")
 class SessionStoreFailureTest {

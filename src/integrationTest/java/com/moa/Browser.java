@@ -13,7 +13,6 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
-/** 쿠키를 보관하고 CSRF 토큰을 헤더로 돌려보내는 브라우저 역할. 포트가 달라도 같은 쿠키를 보낸다. */
 public final class Browser implements AutoCloseable {
 
     private final CookieManager cookies = new CookieManager();
@@ -35,6 +34,10 @@ public final class Browser implements AutoCloseable {
 
     public HttpResponse<String> logout(int port) throws IOException, InterruptedException {
         return post(port, "/api/v1/logout", "application/x-www-form-urlencoded", "");
+    }
+
+    public HttpResponse<String> postWithoutCsrfToken(int port, String path) throws IOException, InterruptedException {
+        return client.send(request(port, path).POST(BodyPublishers.noBody()).build(), BodyHandlers.ofString());
     }
 
     public Optional<String> sessionId() {

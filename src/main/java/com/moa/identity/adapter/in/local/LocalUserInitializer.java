@@ -9,7 +9,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** 로컬 프로필에서만 합성 계정 3개를 만든다. */
 @Component
 @Profile("local")
 class LocalUserInitializer implements ApplicationRunner {

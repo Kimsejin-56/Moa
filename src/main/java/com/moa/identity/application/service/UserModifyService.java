@@ -20,7 +20,7 @@ class UserModifyService implements RegisterUser {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
-    // 아이디가 있는지 먼저 조회해도 동시 가입은 막지 못하므로, 중복은 DB 유일 제약으로만 판단한다.
+    // 아이디를 먼저 조회해도 동시 가입은 막지 못한다. 중복은 DB 유일 제약이 막는다.
     @Override
     public UserResponse register(UserRegisterRequest request) {
         var account = userAccountRepository.save(UserAccount.register(

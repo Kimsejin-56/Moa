@@ -11,7 +11,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 로그인 계정. */
 @Entity
 @Table(name = "users")
 @Getter
