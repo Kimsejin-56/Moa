@@ -3,7 +3,6 @@ package com.moa.event;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.moa.IntegrationTest;
+import jakarta.servlet.http.Cookie;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -37,8 +38,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class EventApiTest {
 
     private static final String PASSWORD = "test-only-password";
-    private static final String OWNER = "event-owner";
-    private static final String OTHER = "event-other";
+    private static final String OWNER = "eventowner";
+    private static final String OTHER = "eventother";
 
     @Autowired
     MockMvc mvc;
@@ -46,17 +47,20 @@ class EventApiTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    private static final Map<String, Cookie> SESSIONS = new HashMap<>();
+
     @BeforeEach
-    void setUp() {
-        clean();
-        register(OWNER);
-        register(OTHER);
+    void setUp() throws Exception {
+        if (SESSIONS.isEmpty()) {
+            jdbc.update("DELETE FROM users");
+            SESSIONS.put(OWNER, signUpAndLogin(OWNER));
+            SESSIONS.put(OTHER, signUpAndLogin(OTHER));
+        }
     }
 
     @AfterEach
     void clean() {
         jdbc.update("DELETE FROM events");
-        jdbc.update("DELETE FROM users");
     }
 
     @Nested
@@ -307,7 +311,7 @@ class EventApiTest {
                 get("/api/v1/events"),
                 get("/api/v1/events/{id}", eventId),
                 patch("/api/v1/events/{id}", eventId).contentType(MediaType.APPLICATION_JSON).content(updateBody())}) {
-            mvc.perform(request).andExpect(status().isUnauthorized());
+            mvc.perform(withCsrf(request)).andExpect(status().isUnauthorized());
         }
     }
 
@@ -325,7 +329,22 @@ class EventApiTest {
     }
 
     private ResultActions send(String loginId, MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.with(httpBasic(loginId, PASSWORD)));
+        return mvc.perform(withCsrf(request).cookie(SESSIONS.get(loginId)));
+    }
+
+    private Cookie signUpAndLogin(String loginId) throws Exception {
+        mvc.perform(withCsrf(post("/api/v1/users")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"loginId\":\"%s\",\"password\":\"%s\",\"displayName\":\"총무\"}"
+                                .formatted(loginId, PASSWORD)))
+                .andExpect(status().isCreated());
+        return mvc.perform(withCsrf(post("/api/v1/login").param("loginId", loginId).param("password", PASSWORD)))
+                .andExpect(status().isNoContent())
+                .andReturn().getResponse().getCookie("SESSION");
+    }
+
+    /** spring-security-test의 csrf()를 쓰면 함께 쓰는 서버의 토큰 저장소가 바뀌어 다른 테스트가 깨진다. */
+    private static MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request) {
+        return request.cookie(new Cookie("XSRF-TOKEN", "test-token")).header("X-XSRF-TOKEN", "test-token");
     }
 
     private long createEvent(String loginId, String title) throws Exception {
@@ -378,10 +397,5 @@ class EventApiTest {
 
     private static String title(int length) {
         return quoted("가".repeat(length));
-    }
-
-    private void register(String loginId) {
-        jdbc.update("INSERT INTO users (login_id, password_hash, display_name, created_at)"
-                + " VALUES (?, ?, '총무', UTC_TIMESTAMP(6))", loginId, "{noop}" + PASSWORD);
     }
 }

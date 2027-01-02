@@ -1,26 +1,46 @@
 package com.moa.identity.adapter.out.persistence;
 
-import com.moa.identity.application.port.out.UserAccountStore;
+import com.moa.global.exception.BusinessException;
+import com.moa.identity.application.port.out.UserAccountRepository;
 import com.moa.identity.domain.UserAccount;
+import com.moa.identity.domain.UserErrorCode;
 import java.util.Optional;
-import org.springframework.stereotype.Component;
+import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Repository;
 
-@Component
-class UserAccountPersistenceAdapter implements UserAccountStore {
+@Repository
+@RequiredArgsConstructor
+class UserAccountPersistenceAdapter implements UserAccountRepository {
 
-    private final UserAccountJpaRepository repository;
+    private final UserAccountJpaRepository userAccountJpaRepository;
 
-    UserAccountPersistenceAdapter(UserAccountJpaRepository repository) {
-        this.repository = repository;
+    @Override
+    public Optional<UserAccount> findById(Long id) {
+        return userAccountJpaRepository.findById(id);
     }
 
     @Override
     public Optional<UserAccount> findByLoginId(String loginId) {
-        return repository.findByLoginId(loginId).map(UserAccountEntity::toDomain);
+        return userAccountJpaRepository.findByLoginId(loginId);
     }
 
     @Override
-    public void save(UserAccount account) {
-        repository.save(UserAccountEntity.from(account));
+    public UserAccount save(UserAccount account) {
+        try {
+            return userAccountJpaRepository.saveAndFlush(account);
+        } catch (DataIntegrityViolationException ex) {
+            if (isLoginIdDuplicated(ex)) {
+                throw new BusinessException(UserErrorCode.LOGIN_ID_DUPLICATED);
+            }
+            throw ex;
+        }
+    }
+
+    private static boolean isLoginIdDuplicated(DataIntegrityViolationException ex) {
+        return ex.getCause() instanceof ConstraintViolationException violation
+                && violation.getConstraintName() != null
+                && violation.getConstraintName().endsWith("uk_users_login_id");
     }
 }
